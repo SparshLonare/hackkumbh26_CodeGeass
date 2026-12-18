@@ -1,0 +1,18 @@
+project: hackkumbh-med02
+pathogen: sars-cov-2
+region: spike_rbd            # keep scope tight: RBD only for the 24h MVP
+rbd_range: [319, 541]         # inclusive Wuhan-Hu-1 spike residue range; assumption documented in SPLIT.md
+seeds: [0, 1, 2, 3, 4]       # fixed + logged; report mean +/- std
+temporal_split:
+  cutoff_label: pre-omicron  # train/tune ONLY on strains/mutations known before this
+  cutoff_date: "2021-11-01"  # start of the project's pre-Omicron training window; see SPLIT.md
+paths:
+  reference_fasta: data/raw/reference/spike_reference.fasta   # Wuhan-Hu-1 spike reference
+  dms_dir: data/raw/dms
+  receptor_dir: data/raw/receptors
+  processed_dir: data/processed
+  cache_dir: data/cache
+esm:
+  model: esm2_t33_650M_UR50D
+  fallback: esm2_t12_35M_UR50D
+organs: [nasal, lung, gut, cns, liver]

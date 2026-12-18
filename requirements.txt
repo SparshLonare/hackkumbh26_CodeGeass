@@ -1,0 +1,16 @@
+numpy
+scipy
+pandas
+scikit-learn
+biopython
+torch
+fair-esm
+pyyaml
+requests
+matplotlib
+plotly
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+pytest

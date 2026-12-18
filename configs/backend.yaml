@@ -1,0 +1,82 @@
+# Backend config. Paths are relative to the repo root.
+# EDIT the table paths/columns after running:  python scripts/check_data.py
+reference:
+  fasta: data/raw/reference/spike_reference.fasta
+  record_index: 0
+
+# ASSUMPTION: RBD window in spike numbering (ESM2 max length is ~1022 aa, so we score the RBD only).
+# Verify against your reference/UniProt before trusting results.
+rbd_range: [319, 541]
+
+esm:
+  model: esm2_t12_35M_UR50D
+  fallback: esm2_t12_35M_UR50D
+  allow_blosum_fallback: true     # last-resort so the demo never crashes; logged in /status
+  cache_dir: data/cache
+
+# Split files written by scripts/build_split.py. Needs a mutation id column (e.g. N501Y)
+# and a 0/1 label column. Optional boolean column "recurrent" enables a novel-only metric.
+processed:
+  train: data/processed/train_mutations.csv
+  holdout: data/processed/holdout_mutations.csv
+  voc_table: data/raw/voc/voc_mutations.csv
+temporal_split:
+  cutoff_date: "2021-11-01"
+
+# Feature tables. Each is optional: a missing table just removes that feature (warning in /status).
+# mutation_col: leave null to auto-detect (mutation column OR pos/ref/alt columns).
+tables:
+  dms_binding:
+    path: data/raw/dms/dms_binding.csv
+    value_col: bind
+    mutation_col: null
+    filters: {}                  # e.g. {assay: ACE2_binding}
+  dms_expression:
+    path: data/raw/dms/dms_expression.csv
+    value_col: expr
+    mutation_col: null
+    filters: {}
+  site_features:                 # per-residue accessibility, from scripts/compute_rsa.py
+    path: data/raw/structure/site_rsa.csv
+    pos_col: pos
+    value_col: rsa
+  receptor_expression:           # HPA/GTEx long table: gene, tissue, value
+    path: data/raw/receptors/receptor_expression.csv
+  conservation_msa:              # optional aligned FASTA, first record = reference
+    path: data/raw/conservation/sarbecovirus_aligned.fasta
+
+# HPA/GTEx tissue names that make up each organ (VERIFY against your file's tissue column).
+organ_map:
+  nasal: []  # HPA consensus file has no matching nasal tissue
+  lung: [lung]
+  gut: [appendix, colon, duodenum, esophagus, gallbladder, rectum, small intestine, stomach]
+  cns: [amygdala, basal ganglia, cerebellum, cerebral cortex, choroid plexus, hippocampal formation, hypothalamus, midbrain, retina, spinal cord]
+  liver: [liver]
+receptor_genes: [ACE2, TMPRSS2]
+
+model:
+  supervised_features: [esm_llr, dms_bind, dms_expr, site_access, blosum, d_hydro, d_vol]
+  use_supervised: false
+  bundle_path: models/escape_model.joblib
+  cv_folds: 5
+
+tropism:
+  affinity_gain: 0.5              # factor = exp(gain * dms_bind), clipped. Heuristic: tune and document.
+  affinity_clip: [0.2, 3.0]
+  gain_threshold: 1.25
+  loss_threshold: 0.8
+
+ode:
+  max_escape: 0.95                # escape percentile 0..1 is scaled to [0, max_escape]
+  days: 30
+  n_points: 150
+  top_mutants: 5
+
+sites:
+  weights: {intolerance: 1.0, escape: 1.0, access: 0.5, conservation: 0.5}
+  top_n: 15
+
+eval:
+  seeds: [0, 1, 2, 3, 4]
+  k_values: [10, 20, 50]
+  output: outputs/eval_results.json
